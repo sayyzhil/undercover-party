@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Undercover Party - Kata Rahasia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .card-flip { transition: transform 0.25s ease, background-color 0.25s ease; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center justify-center p-4 font-sans">
+
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5">
+    
+    <!-- Header -->
+    <div class="text-center space-y-1">
+      <div class="inline-block px-3 py-1 bg-indigo-500/20 text-indigo-300 text-xs font-semibold rounded-full tracking-wider uppercase">
+        Game Nongkrong Offline-Online
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-white">UNDERCOVER</h1>
+      <p class="text-xs text-slate-400">Tanpa database • Sinkron pakai Kode Sesi</p>
+    </div>
+
+    <!-- Tab Menu -->
+    <div id="menuTabs" class="grid grid-cols-2 gap-2 bg-slate-800 p-1 rounded-xl">
+      <button onclick="switchTab('host')" id="tabHost" class="py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white transition">
+        Buat Sesi (Host)
+      </button>
+      <button onclick="switchTab('join')" id="tabJoin" class="py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition">
+        Gabung Sesi
+      </button>
+    </div>
+
+    <!-- Panel Host -->
+    <div id="panelHost" class="space-y-4">
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Jml Pemain</label>
+          <input type="number" id="totalPlayers" value="6" min="3" max="20" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-center font-bold text-white focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Undercover</label>
+          <input type="number" id="undercoverCount" value="1" min="1" max="5" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-center font-bold text-amber-400 focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Mr. White</label>
+          <input type="number" id="mrWhiteCount" value="1" min="0" max="3" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-center font-bold text-rose-400 focus:outline-none focus:border-indigo-500">
+        </div>
+      </div>
+
+      <button onclick="createSession()" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold py-3 rounded-xl shadow-lg transition">
+        Acak & Buat Kode Sesi
+      </button>
+    </div>
+
+    <!-- Panel Join -->
+    <div id="panelJoin" class="space-y-4 hidden">
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Masukkan Kode Sesi dari Host</label>
+        <input type="text" id="joinCodeInput" placeholder="Contoh: KATA-482" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-center text-lg font-mono font-bold uppercase tracking-widest text-indigo-300 focus:outline-none focus:border-indigo-500">
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Jml Pemain</label>
+          <input type="number" id="joinTotal" value="6" min="3" max="20" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-center text-sm font-bold text-white">
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Undercover</label>
+          <input type="number" id="joinUC" value="1" min="1" max="5" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-center text-sm font-bold text-amber-400">
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Mr. White</label>
+          <input type="number" id="joinMW" value="1" min="0" max="3" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-center text-sm font-bold text-rose-400">
+        </div>
+      </div>
+      <button onclick="joinSession()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold py-3 rounded-xl shadow-lg transition">
+        Masuk ke Permainan
+      </button>
+    </div>
+
+    <!-- Area Pilih Kursi & Kartu (Muncul setelah Buat/Gabung) -->
+    <div id="gameArea" class="hidden space-y-5 border-t border-slate-800 pt-5">
+      <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] text-slate-400 uppercase tracking-wider">Kode Sesi</p>
+          <p id="activeCodeDisplay" class="text-xl font-mono font-extrabold text-indigo-400 tracking-widest">-</p>
+        </div>
+        <button onclick="copyShareText()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-xs font-semibold rounded-lg transition">
+          Salin Info
+        </button>
+      </div>
+
+      <!-- Pilih Nomor Kursi -->
+      <div>
+        <label class="block text-xs text-slate-400 mb-2 text-center">Pilih Nomor Pemain Kamu (Jangan sampai kembar!)</label>
+        <div id="seatGrid" class="grid grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- Kartu Rahasia -->
+      <div id="cardContainer" class="hidden">
+        <button id="secretCard" onclick="toggleReveal()" class="card-flip w-full min-h-[160px] rounded-2xl border-2 border-dashed border-slate-600 bg-slate-800/80 flex flex-col items-center justify-center p-5 text-center space-y-2 select-none">
+          <span class="text-3xl">🔒</span>
+          <p class="text-sm font-semibold text-slate-300">Kartu Pemain #<span id="selectedSeatNum"></span></p>
+          <p class="text-xs text-slate-400">Tap di sini untuk intip kata rahasiamu</p>
+        </button>
+        <p class="text-[11px] text-center text-slate-500 mt-2">Tap lagi untuk menyembunyikan kartu sebelum HP ditaruh.</p>
+      </div>
+
+      <!-- Info Giliran Mulai -->
+      <div class="bg-slate-800/40 rounded-xl p-3 text-center text-xs text-slate-300">
+        Urutan mulai bicara dari: <span id="starterBadge" class="font-bold text-amber-300">Pemain #1</span>
+      </div>
+
+      <button onclick="resetGame()" class="w-full py-2 text-xs text-slate-400 hover:text-white underline">
+        Ganti Kode / Mulai Ronde Baru
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    // Daftar pasangan kata [Civilian, Undercover]
+    const WORD_PAIRS = [
+      ["Kopi", "Teh"], ["Kucing", "Harimau"], ["Bakso", "Mie Ayam"], ["Sepeda", "Motor"],
+      ["Pantai", "Kolam Renang"], ["Sapi", "Kambing"], ["Hujan", "Gerimis"], ["Bantal", "Guling"],
+      ["Sendok", "Garpu"], ["Laptop", "Tablet"], ["Bioskop", "Konser"], ["Nasi Goreng", "Mie Goreng"],
+      ["Dokter", "Perawat"], ["Gitar", "Ukulele"], ["Sekolah", "Kampus"], ["Payung", "Jas Hujan"],
+      ["Es Krim", "Yogurt"], ["Sate", "Gulai"], ["Kipas Angin", "AC"], ["Sepatu", "Sandal"],
+      ["Sungai", "Laut"], ["Burger", "Hotdog"], ["Pizza", "Martabak"], ["Tikus", "Hamster"],
+      ["Jam Tangan", "Jam Dinding"], ["Kemeja", "Kaos"], ["Bola Basket", "Bola Voli"], ["Anggur", "Apel"]
+    ];
+
+    let state = {
+      code: "",
+      total: 6,
+      uc: 1,
+      mw: 1,
+      assignments: [], // [{role, word}]
+      starter: 1,
+      selectedSeat: null,
+      revealed: false
+    };
+
+    // Seeded PRNG (Mulberry32) agar hasil acak sama persis di semua HP
+    function hashString(str) {
+      let h = 1779033703 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+      }
+      return function() {
+        h = Math.imul(h ^ (h >>> 16), 2246822507);
+        h = Math.imul(h ^ (h >>> 13), 3266489909);
+        return (h ^= h >>> 16) >>> 0;
+      };
+    }
+
+    function mulberry32(a) {
+      return function() {
+        let t = (a += 0x6D2B79F5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function switchTab(tab) {
+      const isHost = tab === 'host';
+      document.getElementById('panelHost').classList.toggle('hidden', !isHost);
+      document.getElementById('panelJoin').classList.toggle('hidden', isHost);
+      document.getElementById('tabHost').className = isHost
+        ? "py-2 text-sm font-semibold rounded-lg bg-indigo-600 text-white transition"
+        : "py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition";
+      document.getElementById('tabJoin').className = !isHost
+        ? "py-2 text-sm font-semibold rounded-lg bg-emerald-600 text-white transition"
+        : "py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition";
+    }
+
+    function generateFromSeed(code, total, uc, mw) {
+      const cleanCode = code.trim().toUpperCase();
+      if (uc + mw >= total) {
+        alert("Jumlah Undercover + Mr. White harus lebih sedikit dari jumlah pemain!");
+        return false;
+      }
+
+      const seedNum = hashString(`${cleanCode}-${total}-${uc}-${mw}`)();
+      const rand = mulberry32(seedNum);
+
+      // Pilih pasangan kata
+      const pairIndex = Math.floor(rand() * WORD_PAIRS.length);
+      const flipWords = rand() > 0.5;
+      const civWord = flipWords ? WORD_PAIRS[pairIndex][1] : WORD_PAIRS[pairIndex][0];
+      const ucWord = flipWords ? WORD_PAIRS[pairIndex][0] : WORD_PAIRS[pairIndex][1];
+
+      // Buat daftar peran
+      const roles = [];
+      for (let i = 0; i < uc; i++) roles.push({ role: "UNDERCOVER", word: ucWord, badge: "text-amber-300" });
+      for (let i = 0; i < mw; i++) roles.push({ role: "MR. WHITE", word: "Kamu TIDAK dapat kata! Tebak kata Civilian.", badge: "text-rose-400" });
+      while (roles.length < total) roles.push({ role: "CIVILIAN", word: civWord, badge: "text-emerald-300" });
+
+      // Acak urutan peran (Fisher-Yates dengan seed)
+      for (let i = roles.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [roles[i], roles[j]] = [roles[j], roles[i]];
+      }
+
+      // Pilih pemain pertama yang bicara (bukan Mr. White jika memungkinkan)
+      let starterIdx = Math.floor(rand() * total);
+      let tries = 0;
+      while (roles[starterIdx].role === "MR. WHITE" && tries < total) {
+        starterIdx = (starterIdx + 1) % total;
+        tries++;
+      }
+
+      state = {
+        code: cleanCode,
+        total,
+        uc,
+        mw,
+        assignments: roles,
+        starter: starterIdx + 1,
+        selectedSeat: null,
+        revealed: false
+      };
+      renderGameArea();
+      return true;
+    }
+
+    function createSession() {
+      const total = parseInt(document.getElementById('totalPlayers').value) || 6;
+      const uc = parseInt(document.getElementById('undercoverCount').value) || 1;
+      const mw = parseInt(document.getElementById('mrWhiteCount').value) || 0;
+      const randomNum = Math.floor(100 + Math.random() * 899);
+      const code = `KATA-${randomNum}`;
+      generateFromSeed(code, total, uc, mw);
+    }
+
+    function joinSession() {
+      const code = document.getElementById('joinCodeInput').value;
+      if (!code.trim()) {
+        alert("Masukkan kode sesi dulu!");
+        return;
+      }
+      const total = parseInt(document.getElementById('joinTotal').value) || 6;
+      const uc = parseInt(document.getElementById('joinUC').value) || 1;
+      const mw = parseInt(document.getElementById('joinMW').value) || 0;
+      generateFromSeed(code, total, uc, mw);
+    }
+
+    function renderGameArea() {
+      document.getElementById('menuTabs').classList.add('hidden');
+      document.getElementById('panelHost').classList.add('hidden');
+      document.getElementById('panelJoin').classList.add('hidden');
+      document.getElementById('gameArea').classList.remove('hidden');
+      document.getElementById('cardContainer').classList.add('hidden');
+
+      document.getElementById('activeCodeDisplay').innerText = state.code;
+      document.getElementById('starterBadge').innerText = `Pemain #${state.starter}`;
+
+      const grid = document.getElementById('seatGrid');
+      grid.innerHTML = "";
+      for (let i = 1; i <= state.total; i++) {
+        const btn = document.createElement('button');
+        btn.innerText = `#${i}`;
+        btn.className = "py-2.5 rounded-lg font-bold text-sm bg-slate-800 border border-slate-700 hover:border-indigo-400 transition";
+        btn.onclick = () => selectSeat(i, btn);
+        grid.appendChild(btn);
+      }
+    }
+
+    function selectSeat(num, clickedBtn) {
+      state.selectedSeat = num;
+      state.revealed = false;
+
+      Array.from(document.getElementById('seatGrid').children).forEach(b => {
+        b.className = "py-2.5 rounded-lg font-bold text-sm bg-slate-800 border border-slate-700 hover:border-indigo-400 transition";
+      });
+      clickedBtn.className = "py-2.5 rounded-lg font-bold text-sm bg-indigo-600 border border-indigo-400 text-white shadow-md";
+
+      document.getElementById('cardContainer').classList.remove('hidden');
+      renderCard();
+    }
+
+    function toggleReveal() {
+      state.revealed = !state.revealed;
+      renderCard();
+    }
+
+    function renderCard() {
+      const card = document.getElementById('secretCard');
+      if (!state.revealed) {
+        card.className = "card-flip w-full min-h-[160px] rounded-2xl border-2 border-dashed border-slate-600 bg-slate-800/80 flex flex-col items-center justify-center p-5 text-center space-y-2 select-none";
+        card.innerHTML = `
+          <span class="text-3xl">🔒</span>
+          <p class="text-sm font-semibold text-slate-300">Kartu Pemain #${state.selectedSeat}</p>
+          <p class="text-xs text-slate-400">Tap di sini untuk intip kata rahasiamu</p>
+        `;
+      } else {
+        const data = state.assignments[state.selectedSeat - 1];
+        const isMW = data.role === "MR. WHITE";
+        card.className = isMW
+          ? "card-flip w-full min-h-[160px] rounded-2xl border-2 border-rose-500 bg-rose-950/60 flex flex-col items-center justify-center p-5 text-center space-y-2 select-none"
+          : "card-flip w-full min-h-[160px] rounded-2xl border-2 border-indigo-400 bg-indigo-950/60 flex flex-col items-center justify-center p-5 text-center space-y-2 select-none";
+        
+        card.innerHTML = `
+          <p class="text-[11px] uppercase tracking-widest text-slate-400">Kata Rahasia Kamu</p>
+          <p class="${isMW ? 'text-base font-bold text-rose-300' : 'text-3xl font-extrabold text-white tracking-wide'}">${data.word}</p>
+          <p class="text-[11px] text-slate-400 mt-1">(Peran disembunyikan biar makin seru! Tap untuk tutup)</p>
+        `;
+      }
+    }
+
+    function copyShareText() {
+      const text = `Yuk main Undercover!\nKode Sesi: ${state.code}\nPemain: ${state.total} | Undercover: ${state.uc} | Mr. White: ${state.mw}\nBuka di: ${window.location.href}`;
+      navigator.clipboard.writeText(text).then(() => {
+        alert("Info sesi berhasil disalin! Paste ke grup WhatsApp.");
+      });
+    }
+
+    function resetGame() {
+      document.getElementById('gameArea').classList.add('hidden');
+      document.getElementById('menuTabs').classList.remove('hidden');
+      switchTab('host');
+    }
+  </script>
+</body>
+</html>
